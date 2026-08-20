@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <!-- Third-party scripts (Intercom, Tilda, Yandex) — not in this HTML. If injected via nginx/Tilda/analytics, disable there for Safari debugging. -->
+    <script>
+    (function(){
+      var isDev = location.hostname === 'localhost' || location.search.includes('debug=1');
+      window.__earlyErrors = [];
+      try {
+        var n = (parseInt(sessionStorage.getItem('bootCount') || '0', 10) + 1);
+        sessionStorage.setItem('bootCount', String(n));
+        console.log('[boot]', n, Date.now());
+      } catch (e) {}
+      function show(msgText) {
+        var style = 'padding:20px;font:14px system-ui,sans-serif;white-space:pre-wrap;background:#fef2f2;color:#b91c1c;min-height:100vh;min-height:100dvh;box-sizing:border-box';
+        var el = document.createElement('pre');
+        el.style.cssText = style;
+        el.textContent = msgText;
+        function insert() {
+          if (document.body) {
+            document.body.innerHTML = '';
+            document.body.appendChild(el);
+          }
+        }
+        if (document.body) insert();
+        else document.addEventListener('DOMContentLoaded', insert);
+      }
+      var shown = false;
+      function onError(e) {
+        window.__earlyErrors.push({type:'error', message: e.message, filename: e.filename, lineno: e.lineno});
+        if (shown) return;
+        shown = true;
+        if (isDev) show('ERROR: ' + e.message + '\n' + (e.filename || '') + ':' + (e.lineno || ''));
+        else show('Ошибка загрузки. Обновите страницу или откройте с ?debug=1 для диагностики.');
+      }
+      function onRejection(e) {
+        window.__earlyErrors.push({type:'rejection', reason: String(e.reason)});
+        if (shown) return;
+        shown = true;
+        if (isDev) show('UNHANDLED REJECTION: ' + String(e.reason));
+        else show('Ошибка загрузки. Обновите страницу или откройте с ?debug=1 для диагностики.');
+      }
+      window.addEventListener('error', onError);
+      window.addEventListener('unhandledrejection', onRejection);
+      if (!isDev) return;
+      var msg = window.__earlyErrors;
+      document.addEventListener('DOMContentLoaded', function() {
+        if (msg.length > 0) { show('Captured: ' + JSON.stringify(msg, null, 2)); return; }
+        setTimeout(function() {
+          var root = document.getElementById('root');
+          if (root && !root.innerHTML) {
+            show('No React mount. Script may have failed to load/parse before execution.');
+          }
+        }, 3000);
+      });
+    })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#012169" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=11" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=11" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=11" />
+    <title>Hello жи есть</title>
+    <meta name="description" content="Онлайн-школа английского языка с преподавателями IELTS / Cambridge. Научим говорить с нуля за 4 месяца. Первый урок бесплатно.">
+    <meta name="author" content="Hello жи есть" />
+    <link rel="canonical" href="https://hellojiest.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hellojiest.com/" />
+    <meta property="og:title" content="Hello жи есть — Английский с нуля за 4 месяца">
+    <meta property="og:description" content="Онлайн-школа английского с преподавателями IELTS / Cambridge. Первый урок бесплатно.">
+    <meta property="og:image" content="https://hellojiest.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Hello жи есть — Английский с нуля за 4 месяца">
+    <meta name="twitter:description" content="Онлайн-школа английского с преподавателями IELTS / Cambridge. Первый урок бесплатно.">
+    <meta name="twitter:image" content="https://hellojiest.com/og-image.png" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "Hello жи есть",
+      "description": "Онлайн-школа английского языка с преподавателями IELTS / Cambridge",
+      "url": "https://hellojiest.com/",
+      "areaServed": "RU",
+      "sameAs": [
+        "https://t.me/+79067742949"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Занятия в паре",
+          "description": "2 ученика и 1 преподаватель, гибкое расписание"
+        },
+        {
+          "@type": "Offer",
+          "name": "Индивидуальные занятия",
+          "description": "Персональная программа с гибким расписанием"
+        },
+        {
+          "@type": "Offer",
+          "name": "Для детей",
+          "description": "Английский для детей с 6 лет в игровом формате"
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Сколько длится пробный урок?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Пробный урок длится 25 минут. За это время преподаватель определит твой уровень, покажет формат занятий и подберёт программу."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "А если я полный ноль в английском?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Мы работаем с любым уровнем — от полного нуля до Advanced. Для начинающих есть специальная программа, где ты заговоришь уже на первых уроках."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли перенести занятие?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да, ты можешь перенести занятие, предупредив за 4 часа. Гибкое расписание — одно из наших преимуществ."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Чем вы отличаетесь от других школ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "У наших преподавателей есть международные сертификаты и дипломы, подтверждающие высокий уровень владения языком. Главное — мы учим говорить, а не делать упражнения."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как оплачивать занятия?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Оплата помесячная, без длительных обязательств. Принимаем карты, переводы и электронные кошельки."
+          }
+        }
+      ]
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
