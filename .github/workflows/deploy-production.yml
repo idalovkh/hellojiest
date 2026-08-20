@@ -68,79 +68,18 @@ jobs:
             sudo chown -R ${{ secrets.PROD_SERVER_USER }}:${{ secrets.PROD_SERVER_USER }} /var/www/hellojiest
           '"
 
-      - name: Deploy static + API with rsync
+      - name: Deploy static landing with rsync
         run: |
           rsync -avz --delete --progress \
             -e "ssh" \
-            --exclude node_modules \
-            --exclude .git \
-            --exclude .dev-api-port \
-            --exclude dist \
-            --exclude .env \
-            --filter 'P .env' \
-            ./ \
-            "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}:/var/www/hellojiest/"
-          rsync -avz --progress \
-            -e "ssh" \
             ./dist/ \
             "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}:/var/www/hellojiest/"
-
-      - name: Ensure Node.js, npm and pm2 on server
-        run: |
-          ssh "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}" "bash -lc '
-            set -euo pipefail
-            NODE_MAJOR=0
-            if command -v node >/dev/null 2>&1; then
-              NODE_MAJOR=\$(node -v | sed \"s/^v//\" | cut -d. -f1)
-            fi
-            if [ \"\${NODE_MAJOR}\" -lt 22 ]; then
-              curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-              sudo apt-get update -y
-              sudo apt-get install -y nodejs
-            fi
-            if ! command -v pm2 >/dev/null 2>&1; then
-              sudo npm install -g pm2
-            fi
-            node -v && npm -v && pm2 -v
-          '"
-
-      - name: Write runtime .env from GitHub Secrets
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_PROXY_URL: ${{ secrets.TELEGRAM_PROXY_URL }}
-          DEBUG_LEAD: ${{ secrets.DEBUG_LEAD }}
-        run: |
-          ssh "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}" "bash -lc '
-            set -euo pipefail
-            umask 077
-            printf \"%s\n\" \
-              \"TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}\" \
-              \"TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}\" \
-              \"TELEGRAM_PROXY_URL=${TELEGRAM_PROXY_URL}\" \
-              \"DEBUG_LEAD=${DEBUG_LEAD}\" \
-              \"API_PORT=3003\" \
-              > /var/www/hellojiest/.env
-            chmod 600 /var/www/hellojiest/.env
-          '"
-
-      - name: Install deps and restart API
-        run: |
-          ssh "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}" "bash -lc '
-            set -euo pipefail
-            cd /var/www/hellojiest
-            rm -rf node_modules
-            npm cache clean --force
-            npm ci
-            pm2 startOrReload ecosystem.config.cjs --update-env
-            pm2 save
-          '"
 
       - name: Verify deployment
         run: |
           ssh "${{ secrets.PROD_SERVER_USER }}@${{ secrets.PROD_SERVER_HOST }}" "bash -lc '
             test -f /var/www/hellojiest/index.html
-            curl -fsS http://127.0.0.1:3003/api/lead/health
+            curl -fsS http://127.0.0.1:3002/api/lead/health
             echo \"Production deployed successfully\"
           '"
 

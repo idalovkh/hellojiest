@@ -4,7 +4,7 @@
 
 | Ветка | Назначение | Деплой |
 |-------|------------|--------|
-| `main` | Продакшен | GitHub Actions → VPS `/var/www/hellojiest` |
+| `main` | Продакшен | GitHub Actions → VPS `/var/www/hellojiest` (только статика) |
 | `develop` | Интеграция фич | CI (build + test), без деплоя |
 | `feature/*` | Новая функциональность | CI на pull request в `develop` |
 | `hotfix/*` | Срочный фикс в проде | PR в `main`, после мержа — деплой |
@@ -27,14 +27,12 @@
 ## CI/CD
 
 - **CI** — push/PR в `main`, `develop`
-- **Deploy Production** — push в `main`
+- **Deploy Production** — push в `main` (статика Hello; API не деплоится)
 
 ## Изоляция на VPS
-
-На том же сервере, но отдельно:
 
 | Проект | PM2 | Порт API | Путь |
 |--------|-----|----------|------|
 | desharschool | `deshar-api` | 3001 | `/var/www/deshar-school` |
 | bonjourjiest | `bonjour-api` | 3002 | `/var/www/bonjourjiest` |
-| hellojiest | `hello-api` | 3003 | `/var/www/hellojiest` |
+| hellojiest | — (API = `bonjour-api`) | 3002 | `/var/www/hellojiest` |

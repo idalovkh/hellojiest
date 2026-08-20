@@ -48,10 +48,10 @@ export default defineConfig({
     hmr: {
       overlay: false,
     },
-    // Локально /api/* проксируется на прод API; на VPS nginx проксирует /api на hello-api:3003
+    // Локально /api/* проксируется на прод Bonjour API; на VPS nginx Hello проксирует /api на bonjour-api:3002
     proxy: {
       "/api": {
-        target: process.env.VITE_API_ORIGIN ?? "https://hellojiest.com",
+        target: process.env.VITE_API_ORIGIN ?? "https://bonjourjiest.com",
         changeOrigin: true,
       },
     },
