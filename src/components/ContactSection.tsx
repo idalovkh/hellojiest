@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { CheckCircle, ArrowRight } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { z } from "zod";
+import { ConsentFields } from "@/components/legal/ConsentFields";
+import { useConsent } from "@/components/legal/useConsent";
 
 const leadSchema = z.object({
   name: z.string().trim().min(1, "Введите имя").max(100),
@@ -19,6 +20,7 @@ export function ContactSection() {
   const [contact, setContact] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const consent = useConsent();
   const mountedRef = useRef(true);
   const { toast } = useToast();
 
@@ -30,6 +32,17 @@ export function ContactSection() {
   }, []);
 
   const submitLead = () => {
+    // Согласия проверяем до остальной валидации: без них заявку нельзя
+    // принимать вообще, какими бы корректными ни были имя и контакт.
+    if (!consent.validate()) {
+      toast({
+        title: "Нужно согласие",
+        description: "Отметьте оба пункта под формой.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const parsed = leadSchema.safeParse({ name, contact });
     if (!parsed.success) {
       toast({
@@ -54,6 +67,7 @@ export function ContactSection() {
         contact: parsed.data.contact,
         source: "lead_request",
         landing: "EN",
+        ...consent.buildPayload(),
       }),
       signal: controller.signal,
     })
@@ -179,6 +193,12 @@ export function ContactSection() {
                       <p className="mt-1.5 text-sm text-muted-foreground">@username или номер телефона</p>
                     </div>
 
+                    <ConsentFields
+                      values={consent.values}
+                      onChange={consent.setValue}
+                      invalid={consent.error}
+                      disabled={isSubmitting}
+                    />
                     <Button
                       type="submit"
                       className="w-full rounded-full min-h-[48px] h-14 text-base font-semibold gradient-primary hover:opacity-90 transition-opacity touch-manipulation"
@@ -188,12 +208,6 @@ export function ContactSection() {
                       Полный газ
                       <ArrowRight size={18} className="ml-2" />
                     </Button>
-                    <p className="text-xs text-center text-muted-foreground">
-                      Нажимая кнопку, вы соглашаетесь с{" "}
-                      <Link to="/privacy" className="underline hover:text-foreground transition-colors">
-                        политикой конфиденциальности
-                      </Link>
-                    </p>
                   </form>
                 )}
               </div>

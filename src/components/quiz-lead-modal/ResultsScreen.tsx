@@ -2,6 +2,8 @@ import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConsentFields } from "@/components/legal/ConsentFields";
+import type { ConsentValues } from "@/components/legal/useConsent";
 import { AchievementAction } from "./AchievementAction";
 import { getLevelDescription, getPersonalRecommendations } from "./data";
 import type { NextLevelTarget, QuizResult } from "./model";
@@ -14,6 +16,9 @@ interface ResultsScreenProps {
   name: string;
   contact: string;
   sending: boolean;
+  consent: ConsentValues;
+  consentError: boolean;
+  onConsentChange: (field: keyof ConsentValues, value: boolean) => void;
   onNameChange: (value: string) => void;
   onContactChange: (value: string) => void;
   onRestart: () => void;
@@ -28,6 +33,9 @@ export function ResultsScreen({
   name,
   contact,
   sending,
+  consent,
+  consentError,
+  onConsentChange,
   onNameChange,
   onContactChange,
   onRestart,
@@ -126,6 +134,12 @@ export function ResultsScreen({
             className="mt-2 rounded-xl bg-white"
           />
         </div>
+        <ConsentFields
+          values={consent}
+          onChange={onConsentChange}
+          invalid={consentError}
+          disabled={sending}
+        />
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={sending} className="gradient-primary rounded-full px-7 text-base sm:text-lg">
             {sending ? "Отправляем..." : "Получить бесплатный урок"}

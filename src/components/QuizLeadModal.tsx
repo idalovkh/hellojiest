@@ -14,6 +14,7 @@ import type { OptionId } from "@/components/quiz-lead-modal/model";
 import { QuestionScreen } from "@/components/quiz-lead-modal/QuestionScreen";
 import { ResultsScreen } from "@/components/quiz-lead-modal/ResultsScreen";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { useConsent } from "@/components/legal/useConsent";
 
 const QUIZ_PROGRESS_STORAGE_KEY = "quiz-progress-v1";
 
@@ -50,6 +51,7 @@ export function QuizLeadModal() {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [sending, setSending] = useState(false);
+  const consent = useConsent();
   const [progressHydrated, setProgressHydrated] = useState(false);
   const quizCompletionTrackedRef = useRef(false);
   const quizLeadSubmittedRef = useRef(false);
@@ -155,6 +157,9 @@ export function QuizLeadModal() {
     setName("");
     setContact("");
     setSending(false);
+    // Согласия сбрасываем вместе с формой: повторное прохождение теста —
+    // это новая заявка, и отметки должны ставиться заново.
+    consent.reset();
     setAttemptSeed((prev) => prev + 1);
     setStarted(false);
     quizCompletionTrackedRef.current = false;
@@ -202,6 +207,17 @@ export function QuizLeadModal() {
 
   const handleSendResult = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Заявка с результатом теста — это те же персональные данные плюс
+    // сведения об уровне, поэтому согласия обязательны и здесь.
+    if (!consent.validate()) {
+      toast({
+        title: "Нужно согласие",
+        description: "Отметьте оба пункта под формой.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const parsed = formSchema.safeParse({ name, contact });
     if (!parsed.success) {
       toast({
@@ -223,6 +239,7 @@ export function QuizLeadModal() {
           contact: parsed.data.contact,
           source: "quiz_request",
           landing: "EN",
+          ...consent.buildPayload(),
           quizScore: result.score,
           quizLevel: result.level,
           quizTotal: total,
@@ -336,6 +353,9 @@ export function QuizLeadModal() {
                       sending={sending}
                       onNameChange={setName}
                       onContactChange={setContact}
+                      consent={consent.values}
+                      consentError={consent.error}
+                      onConsentChange={consent.setValue}
                       onRestart={handleRestart}
                       onSubmit={handleSendResult}
                     />

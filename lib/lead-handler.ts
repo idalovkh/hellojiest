@@ -97,6 +97,39 @@ function buildPreferenceLines(preferences: LeadPreferences): string[] {
   return lines;
 }
 
+/**
+ * Согласия, подтверждённые пользователем в форме.
+ *
+ * Их два и они разные по природе: согласие на обработку ПД (ст. 9 152-ФЗ)
+ * и ознакомление с политикой (ст. 18.1 152-ФЗ). Проверяются на сервере,
+ * а не только в UI: без этого заявку можно отправить прямым POST'ом в обход
+ * чекбоксов, и у Оператора не останется подтверждения основания обработки.
+ */
+function isTrue(value: unknown): boolean {
+  return value === true || trim(value).toLowerCase() === "true";
+}
+
+function readConsent(body: Record<string, unknown>): {
+  data: boolean;
+  policy: boolean;
+  given: boolean;
+  at: string;
+  revision: string;
+} {
+  const at = trim(body.consentAt);
+  const revision = trim(body.consentRevision);
+  const data = isTrue(body.consentData);
+  const policy = isTrue(body.consentPolicy);
+  return {
+    data,
+    policy,
+    given: data && policy,
+    // Время фиксируем серверное, если клиент не прислал корректную метку.
+    at: at.length && !Number.isNaN(Date.parse(at)) ? at : new Date().toISOString(),
+    revision: revision.length ? revision.slice(0, 32) : "—",
+  };
+}
+
 function validate(name: string, contact: string): { ok: true } | { ok: false; status: number; message: string } {
   if (!name.length) return { ok: false, status: 400, message: "Введите имя" };
   if (name.length > NAME_MAX) return { ok: false, status: 400, message: "Имя слишком длинное" };
@@ -198,6 +231,8 @@ function buildQuizCsv(params: {
   totalText: string | number;
   level: string;
   details: QuizDetail[];
+  consentAt: string;
+  consentRevision: string;
 }): string {
   const rows: string[] = [];
 
@@ -211,6 +246,10 @@ function buildQuizCsv(params: {
   rows.push([escapeCsvCell("Имя"), escapeCsvCell(params.name)].join(","));
   rows.push([escapeCsvCell("Контакт"), escapeCsvCell(params.contact)].join(","));
   rows.push([escapeCsvCell("Источник"), escapeCsvCell(params.source)].join(","));
+  rows.push([escapeCsvCell("Согласие на обработку ПД"), escapeCsvCell("да")].join(","));
+  rows.push([escapeCsvCell("Принятие политики конфиденциальности"), escapeCsvCell("да")].join(","));
+  rows.push([escapeCsvCell("Дата согласия"), escapeCsvCell(params.consentAt)].join(","));
+  rows.push([escapeCsvCell("Редакция документов"), escapeCsvCell(params.consentRevision)].join(","));
   rows.push([escapeCsvCell("Баллы"), escapeCsvCell(params.scoreText)].join(","));
   rows.push([escapeCsvCell("Всего вопросов"), escapeCsvCell(params.totalText)].join(","));
   rows.push([escapeCsvCell("Уровень"), escapeCsvCell(params.level || "—")].join(","));
@@ -268,7 +307,12 @@ function buildTelegramLeadText(params: {
   totalText: string | number;
   level: string;
   preferences?: LeadPreferences;
+  consentAt: string;
+  consentRevision: string;
 }): string {
+  // Отметка о согласии попадает в каждое уведомление: это единственный
+  // журнал, по которому Оператор сможет подтвердить основание обработки.
+  const consentLine = `Согласия: обработка ПД — да, политика конфиденциальности — да (${params.consentAt}, ред. ${params.consentRevision})`;
   const hasQuizResult = params.isQuiz && params.scoreText !== "—" && params.totalText !== "—";
   const resultText = hasQuizResult ? `${params.scoreText}/${params.totalText}` : "—";
   const quizLines = params.isQuiz
@@ -288,6 +332,7 @@ function buildTelegramLeadText(params: {
     `Контакт: ${params.contact}`,
     ...quizLines,
     ...preferenceLines,
+    consentLine,
   ].join("\n");
 }
 
@@ -449,6 +494,7 @@ export default async function handler(req: LeadRequest, res: LeadResponse) {
     const quizTotal = toNumber(body.quizTotal);
     const quizDetails = toQuizDetails(body.quizDetails);
     const leadPreferences = parseLeadPreferences(body);
+    const consent = readConsent(body);
 
     leadLog("info", "request_parsed", {
       path: requestPath,
@@ -470,6 +516,14 @@ export default async function handler(req: LeadRequest, res: LeadResponse) {
     if (source === "quiz_complete_no_lead") {
       leadLog("info", "quiz_complete_no_lead_ok", { landing, quizScore, quizTotal });
       return res.status(200).json({ success: true });
+    }
+
+    if (!consent.given) {
+      leadLog("warn", "consent_missing", { path: requestPath, source });
+      return res.status(400).json({
+        error: "Нужно согласие на обработку персональных данных",
+        detail: "Отметьте оба пункта под формой и отправьте заявку ещё раз.",
+      });
     }
 
     const validation = validate(name, contact);
@@ -496,6 +550,8 @@ export default async function handler(req: LeadRequest, res: LeadResponse) {
       totalText: quizTotalText,
       level: quizLevelText,
       preferences: leadPreferences,
+      consentAt: consent.at,
+      consentRevision: consent.revision,
     });
 
     if (source === "quiz_request") {
@@ -507,6 +563,8 @@ export default async function handler(req: LeadRequest, res: LeadResponse) {
         totalText: quizTotalText,
         level: quizLevel,
         details: quizDetails,
+        consentAt: consent.at,
+        consentRevision: consent.revision,
       });
       try {
         await sendTelegramDocument(

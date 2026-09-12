@@ -6,6 +6,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Privacy from "./pages/Privacy";
+import Consent from "./pages/Consent";
 
 const App = () => {
   useScrollScrolling();
@@ -18,6 +19,7 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/consent" element={<Consent />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

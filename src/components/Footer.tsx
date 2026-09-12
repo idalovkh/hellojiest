@@ -19,13 +19,22 @@ const navColumns = [
       { label: "Для детей", href: "#pricing" },
     ],
   },
+  {
+    title: "Документы",
+    links: [
+      // Внутренние роуты, а не якоря: рендерятся через <Link>, чтобы
+      // переход на страницу документа не перезагружал приложение.
+      { label: "Политика конфиденциальности", to: "/privacy" },
+      { label: "Согласие на обработку ПД", to: "/consent" },
+    ],
+  },
 ];
 
 export function Footer({ className }: { className?: string }) {
   return (
     <footer className={cn("bg-white border-t border-border", className)} role="contentinfo">
       <div className="container mx-auto py-10 sm:py-12 lg:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10 lg:gap-16">
+        <div className="grid grid-cols-2 gap-10 md:grid-cols-4 lg:grid-cols-5 lg:gap-16">
           <div className="col-span-2 md:col-span-1">
             <Link to="/" className="inline-block mb-5">
               <BrandMark size="lg" layout="stacked" />
@@ -41,16 +50,23 @@ export function Footer({ className }: { className?: string }) {
                 {col.title}
               </h4>
               <ul className="space-y-3">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="block py-2.5 min-h-[44px] flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 touch-manipulation -my-2.5"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
+                {col.links.map((link) => {
+                  const linkClass =
+                    "block py-2.5 min-h-[44px] flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 touch-manipulation -my-2.5";
+                  return (
+                    <li key={link.label}>
+                      {"to" in link ? (
+                        <Link to={link.to} className={linkClass}>
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a href={link.href} className={linkClass}>
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
@@ -76,8 +92,8 @@ export function Footer({ className }: { className?: string }) {
       </div>
 
       <div className="border-t border-border">
-        <div className="container mx-auto py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-          <p className="inline-flex flex-wrap items-baseline justify-center gap-x-1 gap-y-0.5 sm:justify-start">
+        <div className="container mx-auto py-4 sm:py-5 text-center text-xs text-muted-foreground">
+          <p className="inline-flex flex-wrap items-baseline justify-center gap-x-1 gap-y-0.5">
             <span>© {new Date().getFullYear()}</span>
             <a
               href="https://hellojiest.com"
@@ -87,9 +103,6 @@ export function Footer({ className }: { className?: string }) {
             </a>
             <span>. Все права защищены.</span>
           </p>
-          <Link to="/privacy" className="py-2 min-h-[44px] inline-flex items-center hover:text-foreground transition-colors touch-manipulation -my-2">
-            Политика конфиденциальности
-          </Link>
         </div>
       </div>
     </footer>
